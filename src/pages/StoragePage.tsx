@@ -7,6 +7,7 @@ import {
   renameFile,
   uploadFile,
 } from '../store/filesSlice';
+import type { StoredFile } from '../types';
 import { formatBytes, formatDate } from '../utils/validation';
 
 export function StoragePage() {
@@ -65,10 +66,11 @@ export function StoragePage() {
     setNewName('');
   };
 
-  const handleCopyLink = async (id: number, token: string) => {
-    const url = `${window.location.origin}/api/public/${token}/`;
+  const handleCopyLink = async (file: StoredFile) => {
+    const url =
+      file.share_url ?? `${window.location.origin}/api/public/${file.public_token}/`;
     await navigator.clipboard.writeText(url);
-    setCopiedId(id);
+    setCopiedId(file.id);
     window.setTimeout(() => setCopiedId(null), 2000);
   };
 
@@ -169,7 +171,7 @@ export function StoragePage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleCopyLink(file.id, file.public_token)}
+                      onClick={() => handleCopyLink(file)}
                     >
                       {copiedId === file.id ? 'Скопировано' : 'Копировать ссылку'}
                     </button>

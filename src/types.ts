@@ -19,6 +19,7 @@ export interface StoredFile {
   uploaded_at: string;
   last_downloaded_at: string | null;
   public_token: string;
+  share_url?: string;
 }
 
 export interface RegisterPayload {

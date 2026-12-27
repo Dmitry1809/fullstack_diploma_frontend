@@ -16,6 +16,12 @@ const initialState: FilesState = {
   error: null,
 };
 
+export interface UpdateFilePayload {
+  id: number;
+  original_name?: string;
+  comment?: string;
+}
+
 export const fetchFiles = createAsyncThunk<StoredFile[], number | undefined>(
   'files/fetch',
   async (userId) => {
@@ -40,15 +46,25 @@ export const uploadFile = createAsyncThunk<
   });
 });
 
-export const renameFile = createAsyncThunk<
-  StoredFile,
-  { id: number; original_name: string }
->('files/rename', async ({ id, original_name }) =>
-  apiRequest<StoredFile>(`/api/files/${id}/`, {
-    method: 'PATCH',
-    body: JSON.stringify({ original_name }),
-  }),
+export const updateFile = createAsyncThunk<StoredFile, UpdateFilePayload>(
+  'files/update',
+  async ({ id, original_name, comment }) => {
+    const body: Record<string, string> = {};
+    if (original_name !== undefined) {
+      body.original_name = original_name;
+    }
+    if (comment !== undefined) {
+      body.comment = comment;
+    }
+
+    return apiRequest<StoredFile>(`/api/files/${id}/`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
 );
+
+export const renameFile = updateFile;
 
 export const deleteFile = createAsyncThunk<number, number>(
   'files/delete',
@@ -88,14 +104,20 @@ const filesSlice = createSlice({
         state.uploading = false;
         state.error = action.error.message ?? 'Не удалось загрузить файл.';
       })
-      .addCase(renameFile.fulfilled, (state, action) => {
+      .addCase(updateFile.fulfilled, (state, action) => {
         const index = state.items.findIndex((f) => f.id === action.payload.id);
         if (index !== -1) {
           state.items[index] = action.payload;
         }
       })
+      .addCase(updateFile.rejected, (state, action) => {
+        state.error = action.error.message ?? 'Не удалось обновить файл.';
+      })
       .addCase(deleteFile.fulfilled, (state, action) => {
         state.items = state.items.filter((f) => f.id !== action.payload);
+      })
+      .addCase(deleteFile.rejected, (state, action) => {
+        state.error = action.error.message ?? 'Не удалось удалить файл.';
       });
   },
 });
